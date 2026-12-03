@@ -1,0 +1,38 @@
+---
+// 常見問題區塊＋ FAQPage Schema（Astro 元件）
+// 用在 .astro 頁面與 MDX 文章：
+//   <FAQ items={[{ q: '幾歲開始用點讀筆？', a: '……' }]} />
+// - 問答一律直接輸出在 HTML、不收合（Google 要求 FAQ 內容在頁面上看得到）
+// - a 可以含行內 HTML（<a>、<strong>），Schema 會轉成純文字
+// - MDX 裡要自成一個區塊（前後空行），不能放在段落裡（<p> 不能包 <section>）
+// - 一頁只放一個 <FAQ>（FAQPage 一頁一份）；要關掉 Schema 傳 schema={false}
+export interface Props {
+  items: { q: string; a: string }[];
+  heading?: string;
+  schema?: boolean;
+}
+const { items, heading = '常見問題', schema = true } = Astro.props;
+const text = (html: string) =>
+  html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: items.map((it) => ({
+    '@type': 'Question',
+    name: text(it.q),
+    acceptedAnswer: { '@type': 'Answer', text: text(it.a) },
+  })),
+};
+---
+{items.length > 0 && (
+  <section class="faq" aria-labelledby="faq-h">
+    <h2 class="faq-h" id="faq-h">{heading}</h2>
+    {items.map((it) => (
+      <div class="faq-item">
+        <h3 class="faq-q">{it.q}</h3>
+        <div class="faq-a"><p set:html={it.a} /></div>
+      </div>
+    ))}
+    {schema && <script type="application/ld+json" set:html={JSON.stringify(ld)} />}
+  </section>
+)}
